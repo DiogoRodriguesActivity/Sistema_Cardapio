@@ -4,12 +4,13 @@ from pathlib import Path
 import streamlit as st
 from menu_render import (renderizar_cardapio, para_png, para_preview,
                          formatar_preco, reduzir_foto, TEMAS)
+import sys
 
 st.set_page_config(page_title="Cardápio da Padaria", page_icon="🥖", layout="wide")
 st.title("Gerador de Cardápio da Padaria")
 
 # O cardápio fica salvo nesta pasta: ao fechar e abrir de novo, tudo continua aqui.
-PASTA = Path(__file__).parent
+PASTA = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
 ARQ_DADOS = PASTA / "cardapio_salvo.json"
 ARQ_FOTO = PASTA / "cardapio_foto.jpg"
 
