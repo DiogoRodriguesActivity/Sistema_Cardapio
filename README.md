@@ -1,10 +1,108 @@
-Defina o requisito e as regras: o que pode criar/consultar/editar/excluir, quem pode fazer cada ação, quais campos são obrigatórios e quais restrições existem. Ex.: cliente só acessa seu próprio perfil; CPF/e-mail únicos; até 3 rendimentos.
-Banco Supabase: crie/altere a tabela e as constraints no schema.sql (PK, FK, NOT NULL, UNIQUE, checks). Não coloque credenciais no código.
-Model JPA: crie uma classe em model/ com @Entity, @Table, campos e relacionamentos correspondentes ao banco.
-Repository: crie uma interface em repository/ estendendo JpaRepository<Entidade, Long> e adicione apenas consultas específicas necessárias.
-DTOs: separe entrada e saída, sem expor entidade JPA diretamente. Use Jakarta Validation (@NotBlank, @Email, etc.) para validar payloads.
-Service: implemente regras de negócio e persistência com @Transactional. Retorne 404 quando não existir, 409 para conflito e 403 quando não houver autorização.
-Controller REST: exponha as rotas CRUD, valide requests com @Valid e use os status HTTP apropriados: 201 criação, 200 leitura/alteração, 204 exclusão.
-Segurança: ajuste os matchers por método e papel em SecurityConfig.java. Mantenha tudo privado por padrão; além do papel, confira no controller/service se o recurso pertence ao usuário autenticado. authenticated() sozinho não garante que o cliente só acesse os próprios dados.
-Front-end: crie formulário/listagem, consuma a API com api.js, envie o JWT automaticamente e mostre estados de carregamento, sucesso e erro. Esconda ações que o papel não pode executar, mas nunca dependa apenas disso para segurança.
-Teste e documentação: valide criação, leitura, atualização, exclusão, entradas inválidas, recurso inexistente e tentativa de acessar recurso de outro usuário. Atualize README/schema/modelos UML e rode lint/build/testes.
+# Gerador de Cardápio da Padaria
+
+Programa simples e leve para criar o cardápio de uma padaria e baixá-lo como imagem (PNG). Foi desenvolvido em Python como parte de uma ação extensionista na Panificadora Delícias & Sabores (Ribeirão das Neves, MG), pensado para ser usado até por quem não tem experiência com computador.
+
+## Como usar (sem instalar nada)
+
+1. Abra a aba **Releases**, no lado direito desta página.
+2. Baixe o arquivo `Cardapio.zip` em *Assets*.
+3. Extraia o zip em uma pasta comum (por exemplo, a Área de Trabalho).
+4. Abra o `Cardapio.exe`. O programa abre no navegador.
+
+**Observações**
+- Mantenha a janela preta (console) aberta enquanto usa o programa. Fechá-la encerra o programa.
+- O cardápio fica salvo na própria pasta do programa e continua lá quando você abrir de novo.
+- O Windows pode mostrar um aviso na primeira vez. Clique em **Mais informações → Executar assim mesmo**.
+
+## Como rodar pelo código (para desenvolvedores)
+
+Requisitos: Python 3.10 ou superior.
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+No Windows, também é possível dar dois cliques no `cardapio.bat`, que executa:
+
+```bat
+@echo off
+cd /d "%~dp0"
+python -m streamlit run app.py
+```
+
+## Como gerar o executável (Windows)
+
+O executável é criado com o PyInstaller e precisa ser gerado no Windows.
+
+**1. `launcher.py`** (na raiz do projeto):
+
+```python
+import os, sys
+from streamlit.web import cli as stcli
+import menu_render  # noqa: faz o PyInstaller incluir o Pillow e o módulo
+
+base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+if __name__ == "__main__":
+    os.chdir(base)
+    sys.argv = [
+        "streamlit", "run", os.path.join(base, "app.py"),
+        "--global.developmentMode=false",
+        "--browser.gatherUsageStats=false",
+        "--server.fileWatcherType=none",
+    ]
+    sys.exit(stcli.main())
+```
+
+**2. Ajuste no `app.py`**, para o cardápio ser salvo ao lado do `.exe` e não em uma pasta temporária:
+
+```python
+import sys
+# ...
+PASTA = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+```
+
+**3. Build**:
+
+```bash
+pip install -r requirements.txt
+pip install pyinstaller
+pyinstaller --noconfirm --clean --onedir --name Cardapio --collect-all streamlit --copy-metadata streamlit --add-data "app.py;." --add-data "menu_render.py;." launcher.py
+```
+
+O resultado fica em `dist/Cardapio/`. Compacte essa pasta em `Cardapio.zip` e anexe à release:
+
+```powershell
+Compress-Archive -Path dist\Cardapio -DestinationPath Cardapio.zip
+```
+
+Antes de compactar, apague `cardapio_salvo.json` e `cardapio_foto.jpg` de dentro de `dist/Cardapio`, se existirem, para não distribuir um cardápio de teste.
+
+## Arquivos ignorados pelo Git
+
+O `.gitignore` evita enviar arquivos pesados ou gerados:
+
+```
+build/
+dist/
+__pycache__/
+cardapio_salvo.json
+cardapio_foto.jpg
+*.zip
+```
+
+## Estrutura do projeto
+
+| Arquivo | Função |
+|---|---|
+| `app.py` | Interface do gerador (Streamlit) e salvamento do cardápio |
+| `menu_render.py` | Desenho da imagem do cardápio (Pillow) |
+| `launcher.py` | Ponto de entrada usado para gerar o executável |
+| `cardapio.bat` | Atalho para abrir o programa pelo Python no Windows |
+| `requirements.txt` | Dependências (Streamlit e Pillow) |
+| `Cardapio.spec` | Configuração do build do PyInstaller |
+
+## Tecnologias
+
+Python, Streamlit, Pillow e PyInstaller.
